@@ -51,6 +51,36 @@ def splitmix64(s):
         return z ^ (z >> 31)
     return f
 
+def rotl64(x, k):
+    return ((x << k) & M64) | (x >> (64 - k))
+
+def xoshiro256ss(s):
+    sm = splitmix64(s)
+    st = [sm(), sm(), sm(), sm()]
+    def f():
+        result = (rotl64((st[1] * 5) & M64, 7) * 9) & M64
+        t = (st[1] << 17) & M64
+        st[2] ^= st[0]
+        st[3] ^= st[1]
+        st[1] ^= st[2]
+        st[0] ^= st[3]
+        st[2] ^= t
+        st[3] = rotl64(st[3], 45)
+        return result
+    return f
+
+def xoroshiro128ss(s):
+    sm = splitmix64(s)
+    st = [sm(), sm()]
+    def f():
+        s0, s1 = st[0], st[1]
+        result = (rotl64((s0 * 5) & M64, 7) * 9) & M64
+        s1 ^= s0
+        st[0] = rotl64(s0, 24) ^ s1 ^ ((s1 << 16) & M64)
+        st[1] = rotl64(s1, 37)
+        return result
+    return f
+
 def xorshift128p(s):
     sm = splitmix64(s)
     st = [sm(), sm()]
@@ -62,12 +92,18 @@ def xorshift128p(s):
         return (st[1] + s0) & M64
     return f
 
+aliases = {"xorshiro256ss": "xoshiro256ss", "xorshiro128ss": "xoroshiro128ss",
+           "mt": "mt19937", "mersenne": "mt19937", "mersenne_twister": "mt19937",
+           "lcg": "lcg64"}
+name = aliases.get(name, name)
+
 if name in ("mt19937", "pymt"):
     r = mt_genrand(seed) if name == "mt19937" else random.Random(seed)
     keys = [r.getrandbits(256) for _ in range(64)]
 else:
     f = {"lcg64": lcg64, "xorshift64": xorshift64,
-         "splitmix64": splitmix64, "xorshift128p": xorshift128p}[name](seed)
+         "splitmix64": splitmix64, "xorshift128p": xorshift128p,
+         "xoshiro256ss": xoshiro256ss, "xoroshiro128ss": xoroshiro128ss}[name](seed)
     keys = [sum(f() << (64 * i) for i in range(4)) for _ in range(64)]
 for k in eval("keys" + sl):
     print("%064x" % k)
@@ -80,11 +116,15 @@ EOF
   fi
 }
 
-for t in mt19937 pymt lcg64 xorshift64 xorshift128p splitmix64; do
+for t in mt19937 pymt lcg64 xorshift64 xorshift128p splitmix64 xoshiro256ss xoroshiro128ss; do
   check $t 1 "-L 5" "[:5]"
   check $t 0x7a3f1c09 "-L 20 -B 8" "[:20]"
   check $t 12345 "-L 4 -k 3 -n 2/5" "[4::5][:4]"
 done
+
+# accept misspelled aliases (as requested in issues/PR naming)
+check xorshiro256ss 12345 "-L 4 -k 3 -n 2/5" "[4::5][:4]"
+check xorshiro128ss 12345 "-L 4 -k 3 -n 2/5" "[4::5][:4]"
 check mt19937 4294967295 "-L 3" "[:3]"
 check pymt 0 "-L 3" "[:3]"
 check pymt 0x123456789abcdef "-L 3" "[:3]"

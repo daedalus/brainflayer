@@ -17,7 +17,7 @@ typedef struct prng_s {
   uint64_t (*next64)(struct prng_s *);  /* set for 64-bit generators */
   uint32_t mt[PRNG_MT_N];
   int mti;
-  uint64_t s[2];
+  uint64_t s[4];
 } prng_t;
 
 /* returns 0 on success, -1 for an unknown type or an invalid seed */

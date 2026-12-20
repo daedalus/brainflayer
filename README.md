@@ -196,10 +196,12 @@ generators:
                  numpy `RandomState(seed)`), 32-bit seed
 * `pymt`         MT19937 seeded with `init_by_array` (Python `random.seed`,
                  Ruby `srand`), up to 64-bit seed
-* `lcg64`        64-bit LCG, Knuth's MMIX constants, the seed is the state
-* `xorshift64`   Marsaglia xorshift64 (13, 7, 17), non-zero seed
-* `xorshift128p` xorshift128+ with its state seeded by splitmix64
-* `splitmix64`   splitmix64
+* `lcg64`         64-bit LCG, Knuth's MMIX constants, the seed is the state
+* `xorshift64`    Marsaglia xorshift64 (13, 7, 17), non-zero seed
+* `xorshift128p`  xorshift128+ with its state seeded by splitmix64
+* `splitmix64`    splitmix64
+* `xoshiro256ss`  xoshiro256** (Vigna & Blackman), state seeded by splitmix64
+* `xoroshiro128ss` xoroshiro128** (Vigna & Blackman), state seeded by splitmix64
 
 `-k K` skips the first K generated keys, `-n K/N` uses only the Kth of every N,
 and `-L COUNT` stops after COUNT keys (the default is to run forever). Run

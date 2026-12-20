@@ -389,12 +389,14 @@ void usage(unsigned char *name) {
                              at HEXPRIVKEY (supports -n) FAST\n\
  -P TYPE                     PRNG private key generator mode, each key is the\n\
                              next 256 bits of TYPE's output (supports -k, -n)\n\
-                             mt19937      - MT19937 init_genrand (C, C++, numpy)\n\
-                             pymt         - MT19937 init_by_array (Python random)\n\
-                             lcg64        - 64-bit LCG (Knuth MMIX)\n\
-                             xorshift64   - Marsaglia xorshift64 (13,7,17)\n\
-                             xorshift128p - xorshift128+ seeded by splitmix64\n\
-                             splitmix64   - splitmix64\n\
+                             mt19937       - MT19937 init_genrand (C, C++, numpy)\n\
+                             pymt          - MT19937 init_by_array (Python random)\n\
+                             lcg64         - 64-bit LCG (Knuth MMIX)\n\
+                             xorshift64    - Marsaglia xorshift64 (13,7,17)\n\
+                             xorshift128p  - xorshift128+ seeded by splitmix64\n\
+                             splitmix64    - splitmix64\n\
+                             xoshiro256ss  - xoshiro256** seeded by splitmix64\n\
+                             xoroshiro128ss- xoroshiro128** seeded by splitmix64\n\
  -S SEED                     seed for -P (decimal or 0x hex, default: 0)\n\
  -F HEXPRIVKEY               first element of the -P sequence, checked before\n\
                              the keys the generator produces\n\

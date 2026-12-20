@@ -3,7 +3,7 @@
 
 #include "prng.h"
 
-const char *prng_types = "mt19937 pymt lcg64 xorshift64 xorshift128p splitmix64";
+const char *prng_types = "mt19937 pymt lcg64 xorshift64 xorshift128p splitmix64 xoshiro256ss xoroshiro128ss (aliases: mt, mersenne, lcg, xorshiro256ss, xorshiro128ss)";
 
 /* MT19937 */
 #define MT_M 397
@@ -76,6 +76,39 @@ static uint64_t splitmix64_next64(prng_t *p) {
   return z ^ (z >> 31);
 }
 
+static inline uint64_t prng_rotl64(const uint64_t x, int k) {
+  return (x << k) | (x >> (64 - k));
+}
+
+/* xoshiro256** (Blackman & Vigna), state seeded from splitmix64(seed) */
+static uint64_t xoshiro256ss_next64(prng_t *p) {
+  const uint64_t result = prng_rotl64(p->s[1] * 5, 7) * 9;
+  const uint64_t t = p->s[1] << 17;
+
+  p->s[2] ^= p->s[0];
+  p->s[3] ^= p->s[1];
+  p->s[1] ^= p->s[2];
+  p->s[0] ^= p->s[3];
+
+  p->s[2] ^= t;
+  p->s[3] = prng_rotl64(p->s[3], 45);
+
+  return result;
+}
+
+/* xoroshiro128** (Blackman & Vigna), state seeded from splitmix64(seed) */
+static uint64_t xoroshiro128ss_next64(prng_t *p) {
+  const uint64_t s0 = p->s[0];
+  uint64_t s1 = p->s[1];
+  const uint64_t result = prng_rotl64(s0 * 5, 7) * 9;
+
+  s1 ^= s0;
+  p->s[0] = prng_rotl64(s0, 24) ^ s1 ^ (s1 << 16);
+  p->s[1] = prng_rotl64(s1, 37);
+
+  return result;
+}
+
 /* xorshift128+ (23, 17, 26), state seeded from splitmix64(seed) */
 static uint64_t xorshift128p_next64(prng_t *p) {
   uint64_t s1 = p->s[0];
@@ -90,7 +123,8 @@ int prng_init(prng_t *p, const char *type, uint64_t seed) {
   memset(p, 0, sizeof(*p));
   p->name = type;
 
-  if (strcmp(type, "mt19937") == 0) {
+  if (strcmp(type, "mt19937") == 0 || strcmp(type, "mt") == 0 ||
+             strcmp(type, "mersenne") == 0 || strcmp(type, "mersenne_twister") == 0) {
     /* init_genrand: C reference, C++ std::mt19937, numpy RandomState(seed) */
     if (seed >> 32) { return -1; }
     mt_init_genrand(p, seed);
@@ -100,7 +134,7 @@ int prng_init(prng_t *p, const char *type, uint64_t seed) {
     uint32_t key[2] = { seed & 0xffffffffu, seed >> 32 };
     mt_init_by_array(p, key, key[1] ? 2 : 1);
     p->next32 = mt_next32;
-  } else if (strcmp(type, "lcg64") == 0) {
+  } else if (strcmp(type, "lcg64") == 0 || strcmp(type, "lcg") == 0) {
     p->s[0] = seed;
     p->next64 = lcg64_next64;
   } else if (strcmp(type, "xorshift64") == 0) {
@@ -116,6 +150,23 @@ int prng_init(prng_t *p, const char *type, uint64_t seed) {
     p->s[0] = a;
     p->s[1] = b;
     p->next64 = xorshift128p_next64;
+  } else if (strcmp(type, "xoshiro256ss") == 0 || strcmp(type, "xorshiro256ss") == 0) {
+    p->s[0] = seed;
+    uint64_t a = splitmix64_next64(p);
+    uint64_t b = splitmix64_next64(p);
+    uint64_t c = splitmix64_next64(p);
+    uint64_t d = splitmix64_next64(p);
+    p->s[0] = a;
+    p->s[1] = b;
+    p->s[2] = c;
+    p->s[3] = d;
+    p->next64 = xoshiro256ss_next64;
+  } else if (strcmp(type, "xoroshiro128ss") == 0 || strcmp(type, "xorshiro128ss") == 0) {
+    p->s[0] = seed;
+    uint64_t a = splitmix64_next64(p), b = splitmix64_next64(p);
+    p->s[0] = a;
+    p->s[1] = b;
+    p->next64 = xoroshiro128ss_next64;
   } else {
     return -1;
   }
